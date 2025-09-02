@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Side Hustle Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutral -->
+    <!-- Application Structure Plan: The application transforms the linear blog post into an interactive dashboard. The core is a card-based system for the four hustle methods, allowing users to explore non-linearly. To enhance understanding and synthesis, I've added two interactive modules: 1) A comparative analysis chart (Radar Chart) to visually weigh the methods against key metrics like income potential and effort. 2) A dynamic "Earnings Simulator" where users can select different hustles to see their combined potential daily income visualized in a bar chart. This task-oriented, exploratory structure is more engaging than a simple scroll, empowering users to make informed decisions based on their personal goals. -->
+    <!-- Visualization & Content Choices: 
+        - Hustle Methods: Report Info -> 4 ways to make money. Goal -> Organize & Inform. Viz -> Interactive Cards (HTML/Tailwind). Interaction -> Click to expand/collapse details. Justification -> Breaks down text wall, user-controlled pace. Method -> Vanilla JS.
+        - Method Comparison: Report Info -> Implied characteristics of each hustle. Goal -> Compare. Viz -> Radar Chart. Interaction -> Hover tooltips. Justification -> Provides a quick, multi-dimensional comparison that's more insightful than text alone. Library -> Chart.js (Canvas).
+        - Earnings Potential: Report Info -> "$100 a Day" claim. Goal -> Change & Inform. Viz -> Dynamic text + Bar Chart. Interaction -> User selects hustles via checkboxes to update potential income visualization. Justification -> Gamifies the content and makes the income goal tangible and interactive. Library -> Chart.js (Canvas) & Vanilla JS.
+        - CONFIRMATION: All visualizations are built using Chart.js on HTML Canvas elements.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8;
+            color: #3f3f46;
+        }
+        .card {
+            background-color: #ffffff;
+            border: 1px solid #f1f1f1;
+            transition: all 0.3s ease-in-out;
+        }
+        .card.active {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border-color: #d1fae5;
+        }
+        .card-header {
+            cursor: pointer;
+        }
+        .details {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-out;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .cta-button {
+            background-color: #10b981;
+            color: white;
+            transition: background-color 0.3s;
+        }
+        .cta-button:hover {
+            background-color: #059669;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
+
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-emerald-600 mb-2">Make $100 a Day with ChatGPT</h1>
+            <p class="text-lg text-gray-600 max-w-3xl mx-auto">Your Ultimate Interactive Side Hustle Guide</p>
+        </header>
+
+        <section id="intro" class="mb-16 bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">Ready for an AI-Powered Side Income?</h2>
+            <p class="text-center text-gray-600 leading-relaxed max-w-4xl mx-auto">
+                In today's world, where everyone is looking for ways to make money online, AI tools are a game-changer. Especially a powerful tool like ChatGPT, which can be used to create a real source of income. This guide will show you how to enhance your skills with AI to earn $100 or more every day. Let's explore some practical methods you can start today.
+            </p>
+        </section>
+        
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+            <div class="lg:col-span-2">
+                <section id="methods">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Four Proven Hustles with ChatGPT</h2>
+                    <p class="text-gray-600 mb-8">
+                        Below are four distinct ways you can leverage ChatGPT to generate income. Click on each method to reveal more details. Select the ones that interest you to see your potential daily earnings in the "Earnings Simulator" on the right.
+                    </p>
+                    <div id="hustle-cards" class="space-y-4">
+                    </div>
+                </section>
+            </div>
+
+            <aside class="lg:col-span-1 space-y-12">
+                <section id="simulator">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Earnings Simulator</h2>
+                    <p class="text-gray-600 mb-4">Select your preferred hustles on the left to calculate your potential daily income.</p>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <p class="text-lg text-gray-600">Potential Daily Earnings:</p>
+                        <p class="text-5xl font-bold text-emerald-500 my-2" id="earnings-display">$0</p>
+                        <div class="chart-container h-[250px] max-h-[250px] mx-auto">
+                            <canvas id="earningsChart"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="comparison">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Hustle Comparison</h2>
+                     <p class="text-gray-600 mb-4">This chart helps you compare the four methods across key factors to find the best fit for you.</p>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                        <div class="chart-container">
+                            <canvas id="comparisonChart"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </aside>
+        </main>
+
+        <footer id="cta" class="mt-20 text-center bg-emerald-50 p-10 rounded-xl border border-emerald-200">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">Ready to Start Your Journey?</h2>
+            <p class="text-gray-600 max-w-2xl mx-auto mb-8">
+                ChatGPT isn't just a chatbot; it's a powerful tool that unlocks numerous side income opportunities. By starting today, you can build a new income stream and strengthen your financial future.
+            </p>
+            <a href="#cta" class="cta-button font-bold py-3 px-8 rounded-full inline-block text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all">
+                Explore Top AI Tools Now
+            </a>
+            <p class="text-sm text-gray-500 mt-4">(Note: This is a demonstrative CTA link.)</p>
+        </footer>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const hustleData = [
+                {
+                    id: 'content-creation',
+                    title: '1. High-Quality Content Creation',
+                    description: "Every business today needs an online presence, requiring constant content. Use ChatGPT to create excellent blog posts, articles, social media updates, and newsletters. Offer your services on platforms like Fiverr and Upwork. This allows you to handle more clients in less time, significantly boosting your earnings.",
+                    potential: 100,
+                    metrics: { income: 4, effort: 4, skill: 2, passive: 1 }
+                },
+                {
+                    id: 'digital-products',
+                    title: '2. Creating & Selling Digital Products',
+                    description: "Passive income with AI is possible. Use ChatGPT to create digital products like e-books, guides, or templates. For example, an e-book of AI-generated recipes or a guide on starting a side hustle. Sell them on Etsy, Gumroad, or your own site. Once created, these products can generate income repeatedly.",
+                    potential: 50,
+                    metrics: { income: 3, effort: 3, skill: 2, passive: 5 }
+                },
+                {
+                    id: 'marketing-consultation',
+                    title: '3. AI-Powered Marketing Consultation',
+                    description: "Small businesses often struggle with marketing. Act as a consultant using ChatGPT as your assistant. Provide social media campaign ideas, ad copy, or product descriptions. This service allows you to offer quick, creative solutions, positioning you as an expert. Offer services via LinkedIn or local networks.",
+                    potential: 120,
+                    metrics: { income: 5, effort: 3, skill: 4, passive: 2 }
+                },
+                {
+                    id: 'prompt-selling',
+                    title: '4. Customizing & Selling ChatGPT Prompts',
+                    description: "Prompt engineering is a valuable skill. Many users struggle to get the right output from ChatGPT. You can create and sell customized prompt bundles for specific niches, like 'Prompts for Social Media Marketers.' Sell these on your blog or other platforms for a steady stream of passive income.",
+                    potential: 40,
+                    metrics: { income: 2, effort: 2, skill: 3, passive: 4 }
+                }
+            ];
+
+            const cardsContainer = document.getElementById('hustle-cards');
+            const earningsDisplay = document.getElementById('earnings-display');
+            let selectedHustles = {};
+
+            hustleData.forEach(hustle => {
+                const card = document.createElement('div');
+                card.className = 'card rounded-xl shadow-sm';
+                card.id = `card-${hustle.id}`;
+
+                card.innerHTML = `
+                    <div class="card-header p-5 flex justify-between items-center">
+                        <div class="flex items-center">
+                            <input type="checkbox" id="${hustle.id}" name="hustle" value="${hustle.potential}" class="h-5 w-5 text-emerald-600 border-gray-300 rounded focus:ring-emerald-500 mr-4">
+                            <label for="${hustle.id}" class="text-lg font-semibold text-gray-700">${hustle.title}</label>
+                        </div>
+                        <span class="text-2xl text-gray-400 transform transition-transform duration-300">&#x25BC;</span>
+                    </div>
+                    <div class="details px-5">
+                        <p class="text-gray-600 pb-5">${hustle.description}</p>
+                    </div>
+                `;
+                cardsContainer.appendChild(card);
+
+                const header = card.querySelector('.card-header');
+                const details = card.querySelector('.details');
+                const arrow = card.querySelector('span');
+                const checkbox = card.querySelector('input[type="checkbox"]');
+
+                header.addEventListener('click', (e) => {
+                    if (e.target.type === 'checkbox') return;
+                    card.classList.toggle('active');
+                    if (card.classList.contains('active')) {
+                        details.style.maxHeight = details.scrollHeight + 'px';
+                        arrow.style.transform = 'rotate(180deg)';
+                    } else {
+                        details.style.maxHeight = '0';
+                        arrow.style.transform = 'rotate(0deg)';
+                    }
+                });
+                
+                checkbox.addEventListener('change', (e) => {
+                    if(e.target.checked) {
+                        selectedHustles[hustle.id] = hustle.potential;
+                    } else {
+                        delete selectedHustles[hustle.id];
+                    }
+                    updateEarnings();
+                });
+            });
+            
+            const earningsChartCtx = document.getElementById('earningsChart').getContext('2d');
+            const earningsChart = new Chart(earningsChartCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Potential Daily Income'],
+                    datasets: [{
+                        label: 'Earnings ($)',
+                        data: [0],
+                        backgroundColor: ['#34d399'],
+                        borderColor: ['#10b981'],
+                        borderWidth: 1,
+                        maxBarThickness: 100,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 250,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value;
+                                }
+                            }
+                        },
+                         y: {
+                            display: false,
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                             callbacks: {
+                                label: function(context) {
+                                    return `Earnings: $${context.raw.toFixed(2)}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            function updateEarnings() {
+                let total = 0;
+                for (const key in selectedHustles) {
+                    total += selectedHustles[key];
+                }
+                earningsDisplay.textContent = `$${total}`;
+                earningsChart.data.datasets[0].data[0] = total;
+                earningsChart.update();
+            }
+
+            const comparisonChartCtx = document.getElementById('comparisonChart').getContext('2d');
+            new Chart(comparisonChartCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['Income Potential', 'Effort Required', 'Technical Skill', 'Passive Potential'],
+                    datasets: hustleData.map((hustle, index) => {
+                        const colors = [
+                            { bg: 'rgba(16, 185, 129, 0.2)', border: 'rgb(16, 185, 129)' },
+                            { bg: 'rgba(245, 158, 11, 0.2)', border: 'rgb(245, 158, 11)' },
+                            { bg: 'rgba(59, 130, 246, 0.2)', border: 'rgb(59, 130, 246)' },
+                            { bg: 'rgba(139, 92, 246, 0.2)', border: 'rgb(139, 92, 246)' }
+                        ];
+                        return {
+                            label: hustle.title.substring(3),
+                            data: Object.values(hustle.metrics),
+                            backgroundColor: colors[index].bg,
+                            borderColor: colors[index].border,
+                            borderWidth: 2,
+                            pointBackgroundColor: colors[index].border,
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: colors[index].border
+                        };
+                    })
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(0, 0, 0, 0.1)' },
+                            grid: { color: 'rgba(0, 0, 0, 0.1)' },
+                            pointLabels: { font: { size: 12 } },
+                            ticks: {
+                                beginAtZero: true,
+                                max: 5,
+                                stepSize: 1,
+                                backdropColor: 'rgba(255, 255, 255, 0.75)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${context.raw}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
